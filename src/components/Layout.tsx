@@ -15,7 +15,8 @@ export const KIOSK_TAP_WINDOW_MS = 3000;
 const WIDE = ['/', '/resources', '/tutorials', '/materials', '/lab', '/admin'];
 
 /** Page width by route: dashboards and lists use the screen; reading lists and forms stay narrow. */
-export function pageWidth(pathname: string): 'wide' | 'reading' | 'narrow' {
+export function pageWidth(pathname: string): 'wide' | 'reading' | 'narrow' | 'editor' {
+  if (/^\/admin\/content\/[^/]+\/edit$/.test(pathname)) return 'editor';
   if (WIDE.some((p) => pathname === p || (p !== '/' && pathname.startsWith(`${p}/`)))) return 'wide';
   if (pathname === '/notifications') return 'reading';
   return 'narrow';

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import type { AdminCohort, AdminContentRow, ContentKind, LibraryDetail } from '../../api/types';
 import { colomboLocalToIso, isoToColomboLocal } from '../../lib/colomboLocal';
@@ -92,6 +93,7 @@ function ContentSection({ kind, cohort, cohorts, readOnly }: SectionProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [dlg, setDlg] = useState<Dlg | null>(null);
+  const navigate = useNavigate();
   const push = kind !== 'resource' && pushEnabledFor(true);
 
   const load = useCallback(async () => {
@@ -189,6 +191,7 @@ function ContentSection({ kind, cohort, cohorts, readOnly }: SectionProps) {
                   <td className="c-actions">
                     <div className="content-actions">
                       <button type="button" aria-label={`Preview ${r.title}`} onClick={() => setDlg({ type: 'preview', row: r })}>Preview</button>
+                      <button type="button" aria-label={`Edit content of ${r.title}`} onClick={() => navigate(`/admin/content/${r.id}/edit`)}>Edit content</button>
                       {!readOnly ? (
                         <>
                           <button type="button" aria-label={`Edit ${r.title}`} onClick={() => setDlg({ type: 'edit', row: r })}>Edit</button>

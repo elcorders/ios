@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../../api';
 import type { AdminCohort, ContentKind, LibraryDetail } from '../../../api/types';
 import { formatColombo } from '../../../lib/time';
@@ -92,6 +93,7 @@ export function LibraryView({ cohorts }: { cohorts: AdminCohort[] }) {
                   <li key={l.content_id}>
                     <strong>{l.cohort_code}</strong> · v{l.version_no}{l.version_no < it.latest_version_no ? ` (v${it.latest_version_no} available)` : ''}
                     <small>{statusLabel(l)}{l.cohort_status === 'archived' ? ' · archived cohort' : ''}</small>
+                    <Link to={`/admin/content/${l.content_id}/edit`} aria-label={`Edit content of ${it.title} (${l.cohort_code})`}>Edit content</Link>
                   </li>
                 ))}
               </ul>

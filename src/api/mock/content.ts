@@ -1,6 +1,6 @@
 import type {
   AdminContentItem, AdminContentRow, ApiError, ContentItem, ContentKind, ContentStatus, ContentSummary,
-  LibraryDetail, LibraryItem, Result, S6Api, S17Api, UpsertContentInput,
+  ContentRevision, LibraryDetail, LibraryItem, Result, S6Api, S17Api, S25Api, UpsertContentInput,
 } from '../types';
 import { getMockCurrentEmail } from './auth';
 import { MOCK_ARCHIVED_COHORT, MOCK_COHORT, MOCK_USERS, seedEnrolments } from './fixtures/s1';
@@ -73,7 +73,18 @@ function seedItems(): SeedItem[] {
   ];
 }
 
-interface Store { items: MockItem[]; libs: MockLibrary[]; versions: MockVersion[] }
+/** §S25: resource revisions (tutorials/materials use their library versions). */
+interface MockRevision {
+  id: string;
+  content_id: string;
+  revision_no: number;
+  body_html: string;
+  note: string | null;
+  created_by_name: string | null;
+  created_at: string;
+}
+
+interface Store { items: MockItem[]; libs: MockLibrary[]; versions: MockVersion[]; revisions: MockRevision[] }
 
 /** Every tutorial/material gets its own library + v1. "Tutorial 1" has a v2 and is also linked (at v1) to the archived cohort. */
 function seed(): Store {
@@ -97,17 +108,22 @@ function seed(): Store {
     ...t1, id: 'content-t1-old', cohort_id: MOCK_ARCHIVED_COHORT.id, position: 2, version_id: 'ver-content-t1-1',
     published_at: null,
   });
-  return { items, libs, versions };
+  const revisions: MockRevision[] = items.filter((i) => i.kind === 'resource').map((i) => ({
+    id: `rev-${i.id}-1`, content_id: i.id, revision_no: 1, body_html: i.body_html, note: null,
+    created_by_name: 'Test Admin', created_at: iso(now - 7 * DAY),
+  }));
+  return { items, libs, versions, revisions };
 }
 
 let store = seed();
 let items = store.items;
 let libs = store.libs;
 let versions = store.versions;
+let revisions = store.revisions;
 let nextId = 1;
 const reseed = () => {
   store = seed();
-  ({ items, libs, versions } = store);
+  ({ items, libs, versions, revisions } = store);
 };
 
 /** Test helper: restore the seeded content. */
@@ -271,7 +287,19 @@ function archivedTarget(cohortId: string | null): boolean {
   return cohortId !== null && cohortOf(cohortId)?.status === 'archived';
 }
 
-export const mockContent: S6Api & S17Api = {
+const revisionsOf = (contentId: string) => revisions.filter((r) => r.content_id === contentId);
+const latestRevisionNo = (contentId: string) => Math.max(0, ...revisionsOf(contentId).map((r) => r.revision_no));
+
+function addRevision(i: MockItem, body: string, note: string | null, now: string): MockRevision {
+  const r: MockRevision = {
+    id: `rev-new-${nextId++}`, content_id: i.id, revision_no: latestRevisionNo(i.id) + 1,
+    body_html: body, note, created_by_name: currentUser() ? `${currentUser()!.profile.first_name} ${currentUser()!.profile.last_name}` : null, created_at: now,
+  };
+  revisions.push(r);
+  return r;
+}
+
+export const mockContent: S6Api & S17Api & S25Api = {
   async listContent(kind) {
     if (!currentUser()) return fail('not_authenticated');
     return ok(
@@ -327,6 +355,7 @@ export const mockContent: S6Api & S17Api = {
         id: `content-new-${nextId++}`, kind: input.kind, cohort_id: input.cohort_id, title, summary: input.summary?.trim() || null,
         position: input.position, body_html: input.body_html, library_id: null, version_id: null, published_at: null, updated_at: now,
       };
+      if (i.kind === 'resource') addRevision(i, input.body_html, null, now);
       if (i.kind !== 'resource') {
         const libId = `lib-new-${nextId++}`;
         const verId = `ver-new-${nextId++}`;
@@ -342,8 +371,10 @@ export const mockContent: S6Api & S17Api = {
     if (i.kind !== input.kind) return fail('invalid_input');
     Object.assign(i, { cohort_id: input.cohort_id, title, summary: input.summary?.trim() || null, position: input.position, updated_at: now });
     if (input.body_html !== null) {
-      if (i.library_id === null) i.body_html = input.body_html;
-      else if (input.body_html !== bodyOf(i)) {
+      if (i.library_id === null) {
+        if (input.body_html !== i.body_html) addRevision(i, input.body_html, null, now);
+        i.body_html = input.body_html;
+      } else if (input.body_html !== bodyOf(i)) {
         const verId = `ver-new-${nextId++}`;
         versions.push({ id: verId, library_id: i.library_id, version_no: latestOf(i.library_id) + 1, body_html: input.body_html, note: null, created_at: now });
         i.version_id = verId;
@@ -483,6 +514,91 @@ export const mockContent: S6Api & S17Api = {
     libs = libs.filter((x) => x.id !== id);
     versions = versions.filter((v) => v.library_id !== id);
     return ok({ ok: true as const });
+  },
+
+  // §S25 — editor + revisions
+  async adminListContentRevisions(id) {
+    const err = requireAdmin();
+    if (err) return fail(err);
+    const i = items.find((x) => x.id === id);
+    if (!i) return fail('not_found');
+    if (i.library_id) {
+      return ok(
+        libVersions(i.library_id).sort((a, b) => b.version_no - a.version_no).map((v): ContentRevision => ({
+          id: v.id, no: v.version_no, note: v.note, size_bytes: sizeOf(v.body_html), created_at: v.created_at,
+          created_by_name: 'Test Admin', current: v.id === i.version_id, link_count: items.filter((x) => x.version_id === v.id).length,
+        })),
+      );
+    }
+    return ok(
+      revisionsOf(i.id).sort((a, b) => b.revision_no - a.revision_no).map((r): ContentRevision => ({
+        id: r.id, no: r.revision_no, note: r.note, size_bytes: sizeOf(r.body_html), created_at: r.created_at,
+        created_by_name: r.created_by_name, current: r.revision_no === latestRevisionNo(i.id), link_count: 0,
+      })),
+    );
+  },
+
+  async adminGetContentRevision(id, revisionId) {
+    const err = requireAdmin();
+    if (err) return fail(err);
+    const i = items.find((x) => x.id === id);
+    if (!i) return fail('not_found');
+    if (i.library_id) {
+      const v = versions.find((x) => x.id === revisionId && x.library_id === i.library_id);
+      return v ? ok({ id: v.id, no: v.version_no, note: v.note, created_at: v.created_at, body_html: v.body_html }) : fail('not_found');
+    }
+    const r = revisions.find((x) => x.id === revisionId && x.content_id === i.id);
+    return r ? ok({ id: r.id, no: r.revision_no, note: r.note, created_at: r.created_at, body_html: r.body_html }) : fail('not_found');
+  },
+
+  async adminSaveContentBody(id, bodyHtml, note) {
+    const err = requireAdmin();
+    if (err) return fail(err);
+    const i = items.find((x) => x.id === id);
+    if (!i) return fail('not_found');
+    const n = note?.trim() || null;
+    if (!bodyHtml.trim() || sizeOf(bodyHtml) > MAX_BODY || (n?.length ?? 0) > 200) return fail('invalid_input');
+    if (archivedTarget(i.cohort_id)) return fail('cohort_archived');
+    if (bodyHtml === bodyOf(i)) return ok(adminRow(i));
+    const now = new Date().toISOString();
+    if (i.library_id === null) {
+      addRevision(i, bodyHtml, n, now);
+      i.body_html = bodyHtml;
+    } else {
+      const verId = `ver-new-${nextId++}`;
+      versions.push({ id: verId, library_id: i.library_id, version_no: latestOf(i.library_id) + 1, body_html: bodyHtml, note: n, created_at: now });
+      i.version_id = verId;
+      const lib = libs.find((l) => l.id === i.library_id);
+      if (lib) lib.updated_at = now;
+    }
+    i.updated_at = now;
+    return ok(adminRow(i));
+  },
+
+  async adminRestoreContentRevision(id, revisionId) {
+    const err = requireAdmin();
+    if (err) return fail(err);
+    const i = items.find((x) => x.id === id);
+    if (!i) return fail('not_found');
+    if (archivedTarget(i.cohort_id)) return fail('cohort_archived');
+    const now = new Date().toISOString();
+    if (i.library_id) {
+      const v = versions.find((x) => x.id === revisionId && x.library_id === i.library_id);
+      if (!v) return fail('not_found');
+      if (i.version_id !== v.id) {
+        i.version_id = v.id;
+        i.updated_at = now;
+      }
+      return ok(adminRow(i));
+    }
+    const r = revisions.find((x) => x.id === revisionId && x.content_id === i.id);
+    if (!r) return fail('not_found');
+    if (r.revision_no !== latestRevisionNo(i.id)) {
+      addRevision(i, r.body_html, `Restored from r${r.revision_no}`, now);
+      i.body_html = r.body_html;
+      i.updated_at = now;
+    }
+    return ok(adminRow(i));
   },
 };
 

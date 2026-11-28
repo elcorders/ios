@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { createHashRouter, type RouteObject } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider';
 import { RequireAuth } from './auth/RequireAuth';
@@ -22,6 +23,9 @@ import { NotFound } from './pages/NotFound';
 import { Kiosk } from './pages/kiosk/Kiosk';
 import { KioskPair } from './pages/kiosk/KioskPair';
 
+// The editor (and CodeMirror behind it) is its own chunk: only admins who open it pay for it.
+const ContentEditorPage = lazy(() => import('./pages/admin/editor/ContentEditorPage').then((m) => ({ default: m.ContentEditorPage })));
+
 export const routes: RouteObject[] = [
   {
     path: '/',
@@ -42,6 +46,10 @@ export const routes: RouteObject[] = [
       { path: 'notifications', element: <RequireAuth><Notifications /></RequireAuth> },
       { path: 'kiosk/pair', element: <RequireAuth><KioskPair /></RequireAuth> },
       { path: 'c/:id', element: <RequireAuth><ContentView /></RequireAuth> },
+      {
+        path: 'admin/content/:id/edit',
+        element: <RequireAuth><Suspense fallback={<p role="status">Loading…</p>}><ContentEditorPage /></Suspense></RequireAuth>,
+      },
       { path: 'admin/kiosks/:id/remote', element: <RequireAuth><KioskRemotePage /></RequireAuth> },
       { path: 'admin/*', element: <RequireAuth><AdminLayout /></RequireAuth> },
       { path: 'login', element: <Login /> },

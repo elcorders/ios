@@ -93,6 +93,17 @@ describe('rpc methods', () => {
     await supabaseApi.adminCopyTutorials('a', 'b');
     expect(mocks.rpc).toHaveBeenCalledWith('admin_copy_tutorials', { p_from_cohort_id: 'a', p_to_cohort_id: 'b' });
   });
+  it('S25 revision methods call the contract RPCs with p_ args', async () => {
+    mocks.rpc.mockResolvedValue({ data: [], error: null });
+    await supabaseApi.adminListContentRevisions('x1');
+    expect(mocks.rpc).toHaveBeenCalledWith('admin_list_content_revisions', { p_id: 'x1' });
+    await supabaseApi.adminGetContentRevision('x1', 'r1');
+    expect(mocks.rpc).toHaveBeenCalledWith('admin_get_content_revision', { p_id: 'x1', p_revision_id: 'r1' });
+    await supabaseApi.adminSaveContentBody('x1', '<p>x</p>', 'note');
+    expect(mocks.rpc).toHaveBeenCalledWith('admin_save_content_body', { p_id: 'x1', p_body_html: '<p>x</p>', p_note: 'note' });
+    await supabaseApi.adminRestoreContentRevision('x1', 'r1');
+    expect(mocks.rpc).toHaveBeenCalledWith('admin_restore_content_revision', { p_id: 'x1', p_revision_id: 'r1' });
+  });
   it('lmsLanding maps params to p_ args', async () => {
     mocks.rpc.mockResolvedValue({ data: { status: 'pending', cohort_code: '25.2', email: 'a@example.edu' }, error: null });
     const r = await supabaseApi.lmsLanding({ key: 'k', course_id: '1', email: 'a@example.edu', first: 'A' });

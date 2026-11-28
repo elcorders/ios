@@ -590,6 +590,51 @@ export type Database = {
           },
         ]
       }
+      content_revisions: {
+        Row: {
+          body_html: string
+          content_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          revision_no: number
+        }
+        Insert: {
+          body_html: string
+          content_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          revision_no: number
+        }
+        Update: {
+          body_html?: string
+          content_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          revision_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_revisions_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: false
+            referencedRelation: "content_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_revisions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       content_versions: {
         Row: {
           body_html: string
@@ -1717,6 +1762,10 @@ export type Database = {
       admin_delete_kiosk: { Args: { p_id: string }; Returns: Json }
       admin_delete_library: { Args: { p_id: string }; Returns: Json }
       admin_get_content: { Args: { p_id: string }; Returns: Json }
+      admin_get_content_revision: {
+        Args: { p_id: string; p_revision_id: string }
+        Returns: Json
+      }
       admin_get_library: { Args: { p_id: string }; Returns: Json }
       admin_lab_credits: { Args: { p_cohort_id: string }; Returns: Json[] }
       admin_link_library: {
@@ -1741,6 +1790,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_list_content_revisions: { Args: { p_id: string }; Returns: Json }
       admin_list_kiosks: { Args: never; Returns: Json }
       admin_list_lab_bookings: {
         Args: { p_from: string; p_to: string }
@@ -1791,7 +1841,15 @@ export type Database = {
         Args: { p_cohort_id: string; p_enrolment_ids: string[] }
         Returns: Json
       }
+      admin_restore_content_revision: {
+        Args: { p_id: string; p_revision_id: string }
+        Returns: Json
+      }
       admin_revoke_kiosk: { Args: { p_id: string }; Returns: Json }
+      admin_save_content_body: {
+        Args: { p_body_html: string; p_id: string; p_note?: string }
+        Returns: Json
+      }
       admin_set_content_publish: {
         Args: { p_id: string; p_notify?: boolean; p_published_at?: string }
         Returns: Json
@@ -2350,6 +2408,7 @@ export type Database = {
         }
         Returns: Json
       }
+      profile_display_name: { Args: { p_id: string }; Returns: string }
       profile_json: {
         Args: { p: Database["public"]["Tables"]["profiles"]["Row"] }
         Returns: Json

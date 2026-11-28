@@ -1,8 +1,8 @@
-import type { S6Api, S17Api } from '../types';
+import type { S6Api, S17Api, S25Api } from '../types';
 import { callRpc } from './rpc';
 
 /** S6 content methods (CONTRACT.md §S6). */
-export const contentMethods: S6Api & S17Api = {
+export const contentMethods: S6Api & S17Api & S25Api = {
   listContent: (kind) => callRpc('list_content', { p_kind: kind }),
   getContent: (id) => callRpc('get_content', { p_id: id }),
   adminListContent: (kind, cohortId) => callRpc('admin_list_content', { p_kind: kind, p_cohort_id: cohortId }),
@@ -25,4 +25,9 @@ export const contentMethods: S6Api & S17Api = {
   adminLinkLibrary: (id, cohortId, versionId, position) =>
     callRpc('admin_link_library', { p_id: id, p_cohort_id: cohortId, p_version_id: versionId, p_position: position }),
   adminDeleteLibrary: (id) => callRpc('admin_delete_library', { p_id: id }),
+  // S25 — editor + revisions
+  adminListContentRevisions: (id) => callRpc('admin_list_content_revisions', { p_id: id }),
+  adminGetContentRevision: (id, revisionId) => callRpc('admin_get_content_revision', { p_id: id, p_revision_id: revisionId }),
+  adminSaveContentBody: (id, bodyHtml, note) => callRpc('admin_save_content_body', { p_id: id, p_body_html: bodyHtml, p_note: note }),
+  adminRestoreContentRevision: (id, revisionId) => callRpc('admin_restore_content_revision', { p_id: id, p_revision_id: revisionId }),
 };
