@@ -21,7 +21,7 @@ export interface CoreApi {
 }
 
 /** Full API surface; each slice adds its interface here (CONTRACT.md). */
-export type Api = CoreApi & S1Api & S2Api & S6Api & S7Api & S8Api & S9Api & S10Api & S3Api & S13Api & S14Api & S16Api & S17Api & S19Api & S21Api & S23Api;
+export type Api = CoreApi & S1Api & S2Api & S6Api & S7Api & S8Api & S9Api & S10Api & S3Api & S13Api & S14Api & S16Api & S17Api & S19Api & S21Api & S23Api & S25Api;
 
 // ───────────────────────── S1 — Auth, cohorts, roster (CONTRACT.md §S1) ─────────────────────────
 
@@ -1183,4 +1183,36 @@ export interface S23Api {
   kioskCurrentControl(): Promise<Result<{ lease: KioskControl | null }>>;
   /** Join the private Realtime channel `kiosk:<deviceId>` (payloads arrive unvalidated: check them). */
   kioskRemoteChannel(deviceId: Uuid, side: 'kiosk' | 'controller'): Promise<Result<KioskChannel>>;
+}
+
+// ───────────────────────── S25 — Content editor + revisions (CONTRACT.md §S25) ─────────────────────────
+
+/** A saved body of a content item: library version (tutorial/material) or resource revision. */
+export interface ContentRevision {
+  id: Uuid;
+  /** version_no (tutorial/material) or revision_no (resource). */
+  no: number;
+  note: string | null;
+  size_bytes: number;
+  created_at: IsoDateTime;
+  created_by_name: string | null;
+  /** The item's current body (this link's version). */
+  current: boolean;
+  /** Cohort links on this version (0 for resources). */
+  link_count: number;
+}
+
+export interface ContentRevisionBody {
+  id: Uuid;
+  no: number;
+  note: string | null;
+  created_at: IsoDateTime;
+  body_html: string;
+}
+
+export interface S25Api {
+  adminListContentRevisions(id: Uuid): Promise<Result<ContentRevision[]>>;
+  adminGetContentRevision(id: Uuid, revisionId: Uuid): Promise<Result<ContentRevisionBody>>;
+  adminSaveContentBody(id: Uuid, bodyHtml: string, note: string | null): Promise<Result<AdminContentRow>>;
+  adminRestoreContentRevision(id: Uuid, revisionId: Uuid): Promise<Result<AdminContentRow>>;
 }
