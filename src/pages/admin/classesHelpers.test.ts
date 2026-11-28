@@ -25,12 +25,13 @@ describe('slotsProblem / toInputSlots', () => {
     expect(slotsProblem([slot({ label: ' ', items: [{ id: 'x', notify: 'none', at: '' }] })], '2099-01-01')).toBe('Pick at least one group for Slot 1.');
   });
 
-  it('checks times and the "At…" notification time (default = slot end, converted to +05:30)', () => {
+  it('checks times and the "At…" notification time (default = slot start + 20 min, converted to +05:30)', () => {
     expect(slotsProblem([slot({ groups: [1], start: '12:00', end: '09:00' })], '2099-01-01')).toBe('End must be after start.');
     const at = (v: string) => slot({ groups: [1], items: [{ id: 'x', notify: 'at', at: v }] });
     expect(slotsProblem([at('2099-01-01T08:00')], '2099-01-01')).toMatch(/not before the slot starts/);
     expect(slotsProblem([at('')], '2099-01-01')).toBeNull();
-    expect(atValue('2099-01-01', { end: '12:00' }, { id: 'x', notify: 'at', at: '' })).toBe('2099-01-01T12:00');
+    expect(atValue('2099-01-01', { start: '12:00' }, { id: 'x', notify: 'at', at: '' })).toBe('2099-01-01T12:20');
+    expect(atValue('2099-01-01', { start: '23:50' }, { id: 'x', notify: 'at', at: '' })).toBe('2099-01-01T23:59');
     expect(toInputSlots([at('2099-01-01T10:30')], '2099-01-01')[0]!.content).toEqual([
       { content_id: 'x', notify: 'at', notify_at: '2099-01-01T10:30:00+05:30' },
     ]);
@@ -52,6 +53,7 @@ describe('texts', () => {
   it('describes notifications and openness', () => {
     expect(notifyText({ notify: 'slot_end', notify_at: null, notified: false }, '11:00')).toBe('Notify at 11:00');
     expect(notifyText({ notify: 'none', notify_at: null, notified: false }, '11:00')).toBe('No notification');
+    expect(notifyText({ notify: 'slot_start', notify_at: null, notified: false }, '11:00', '09:00')).toBe('Notify at 09:00');
     expect(notifyText({ notify: 'at', notify_at: '2026-11-13T09:00:00Z', notified: true }, '11:00')).toBe('Notify 13 Nov 14:30 · sent');
     const slotInfo = { start_time: '09:00', group_nos: [1, 2] };
     expect(openText({ ...slotInfo, starts_at: '2020-01-01T09:00:00+05:30' })).toBe('Open for G1, G2');

@@ -108,7 +108,7 @@ function validate(i: ClassSessionInput): Checked {
       const m = mockContentMeta(c.content_id);
       if (!m || m.kind === 'resource' || m.cohort_id !== i.cohort_id || ids.has(c.content_id)) return bad('content');
       ids.add(c.content_id);
-      if (c.notify !== 'slot_end' && c.notify !== 'at' && c.notify !== 'none') return bad('notify');
+      if (c.notify !== 'slot_start' && c.notify !== 'slot_end' && c.notify !== 'at' && c.notify !== 'none') return bad('notify');
       if (c.notify === 'at') {
         const t = c.notify_at === null ? NaN : Date.parse(c.notify_at);
         if (Number.isNaN(t) || t < Date.parse(instant(i.date, sl.start_time))) return bad('notify');

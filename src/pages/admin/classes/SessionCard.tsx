@@ -40,7 +40,7 @@ export function SessionCard({ session: s, templates, readOnly, onEdit, onDuplica
                     <span className="slot-item-title">{c.title}</span>
                     <span className="muted"> · {c.kind}</span>
                     <span className="badge status-on_session">{openText(x)}</span>
-                    <span className="notify-text"><BellIcon size={13} /> {notifyText(c, x.end_time)}</span>
+                    <span className="notify-text"><BellIcon size={13} /> {notifyText(c, x.end_time, x.start_time)}</span>
                   </li>
                 ))}
               </ul>

@@ -737,7 +737,7 @@ export interface ClassSession {
 }
 
 /** §S24: when the "released" notification for a slot item goes out. */
-export type SlotNotify = 'slot_end' | 'at' | 'none';
+export type SlotNotify = 'slot_start' | 'slot_end' | 'at' | 'none';
 
 /** §S24: a tutorial/material that unlocks at a slot's start for that slot's groups. */
 export interface SlotContent {

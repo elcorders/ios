@@ -160,7 +160,7 @@ describe('admin classes tab', () => {
     expect(within(slotOf(1)).getByLabelText('Start')).toHaveValue('09:00');
   });
 
-  it('puts items per slot with their own notify choice (slot end, at a time, none)', async () => {
+  it('puts items per slot with their own notify choice (slot start, slot end, at a time, none)', async () => {
     const d = await addDay();
     fireEvent.click(d.getByRole('button', { name: '+ Add slot' }));
     fireEvent.click(within(slotOf(1)).getByLabelText('G1'));
@@ -177,9 +177,9 @@ describe('admin classes tab', () => {
     fireEvent.click(within(slotOf(2)).getByLabelText(/Setup guide/));
     const t3a = within(slotOf(1)).getByLabelText('Notify for Tutorial 3 — Draft in Slot 1');
     expect(t3a).toHaveValue('slot_end');
-    expect(within(t3a).getAllByRole('option').map((o) => o.textContent)).toEqual(['At slot end', 'At…', "Don't notify"]);
+    expect(within(t3a).getAllByRole('option').map((o) => o.textContent)).toEqual(['At slot start', 'At slot end', 'At…', "Don't notify"]);
     fireEvent.change(within(slotOf(2)).getByLabelText('Notify for Tutorial 3 — Draft in Slot 2'), { target: { value: 'at' } });
-    expect(within(slotOf(2)).getByLabelText('Notification time for Tutorial 3 — Draft in Slot 2')).toHaveValue('2099-02-03T16:00');
+    expect(within(slotOf(2)).getByLabelText('Notification time for Tutorial 3 — Draft in Slot 2')).toHaveValue('2099-02-03T13:20');
     fireEvent.change(within(slotOf(2)).getByLabelText('Notification time for Tutorial 3 — Draft in Slot 2'), { target: { value: '2099-02-03T14:30' } });
     fireEvent.change(within(slotOf(2)).getByLabelText('Notify for Setup guide in Slot 2'), { target: { value: 'none' } });
     fireEvent.click(d.getByRole('button', { name: 'Save' }));

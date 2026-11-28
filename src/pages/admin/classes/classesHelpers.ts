@@ -89,9 +89,19 @@ export function applyTemplate(slots: SlotDraft[], tpl: ClassTemplate): SlotDraft
   }));
 }
 
+/** "HH:MM" plus minutes (same day, capped at 23:59). */
+export function addMinutes(hm: string, minutes: number): string {
+  const [h = 0, m = 0] = hm.split(':').map(Number);
+  const t = Math.min(h * 60 + m + minutes, 23 * 60 + 59);
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+}
+
+/** Default "At…" time: 20 minutes after the slot starts (Fuzail 2026-11-28). */
+export const AT_DEFAULT_MINUTES = 20;
+
 /** The value shown in an item's "At…" picker. */
-export const atValue = (date: string, slot: Pick<SlotDraft, 'end'>, item: ItemDraft): string =>
-  item.at || (date ? `${date}T${slot.end}` : '');
+export const atValue = (date: string, slot: Pick<SlotDraft, 'start'>, item: ItemDraft): string =>
+  item.at || (date && slot.start ? `${date}T${addMinutes(slot.start, AT_DEFAULT_MINUTES)}` : '');
 
 /** First validation problem of the slot drafts (empty slots are ignored: they're dropped on save), or null. */
 export function slotsProblem(slots: SlotDraft[], date: string): string | null {
@@ -128,15 +138,18 @@ export function toInputSlots(slots: SlotDraft[], date: string): ClassSessionInpu
   }));
 }
 
-export const NOTIFY_LABELS: Record<SlotNotify, string> = { slot_end: 'At slot end', at: 'At…', none: "Don't notify" };
+export const NOTIFY_LABELS: Record<SlotNotify, string> = { slot_start: 'At slot start', slot_end: 'At slot end', at: 'At…', none: "Don't notify" };
 
 const hm = (iso: string) => formatColombo(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const dm = (iso: string) => formatColombo(iso, { day: '2-digit', month: 'short' });
 
 /** "Notify at 11:00" / "Notify 18 Nov 14:30" / "No notification", plus "· sent". */
-export function notifyText(c: { notify: SlotNotify; notify_at: string | null; notified: boolean }, slotEnd: string): string {
+export function notifyText(c: { notify: SlotNotify; notify_at: string | null; notified: boolean }, slotEnd: string, slotStart?: string): string {
   const base =
-    c.notify === 'none' ? 'No notification' : c.notify === 'at' && c.notify_at ? `Notify ${dm(c.notify_at)} ${hm(c.notify_at)}` : `Notify at ${slotEnd}`;
+    c.notify === 'none' ? 'No notification'
+    : c.notify === 'at' && c.notify_at ? `Notify ${dm(c.notify_at)} ${hm(c.notify_at)}`
+    : c.notify === 'slot_start' && slotStart ? `Notify at ${slotStart}`
+    : `Notify at ${slotEnd}`;
   return c.notified ? `${base} · sent` : base;
 }
 

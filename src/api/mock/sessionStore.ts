@@ -8,7 +8,7 @@ import { MOCK_GROUP_COUNT } from './survey';
 /** §S24: a tutorial/material linked to a slot. */
 export interface MockSlotContent {
   content_id: string;
-  notify: 'slot_end' | 'at' | 'none';
+  notify: 'slot_start' | 'slot_end' | 'at' | 'none';
   notify_at: string | null;
   notified: boolean;
 }
